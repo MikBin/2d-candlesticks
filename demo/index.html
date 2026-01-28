@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2D CandleVolume Visualization Demo</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background-color: #1a1a1a;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            margin-right: 20px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: #2a2a2a;
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+
+        button, select, input[type="color"], input[type="number"] {
+            padding: 5px 10px;
+            background-color: #333;
+            border: 1px solid #555;
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        button:hover, select:hover {
+            background-color: #444;
+        }
+
+        #canvas-container {
+            width: 100%;
+            max-width: 1200px;
+            flex: 1;
+            background-color: #111;
+            border: 1px solid #333;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .instructions {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 4px;
+            pointer-events: none;
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+
+        /* New Subpanel Controls */
+        #indicator-controls {
+            width: 100%;
+            max-width: 1200px;
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+            background: #222;
+            padding: 10px;
+            border-radius: 4px;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>2D CandleVolume</h1>
+        <div class="controls">
+            <div class="control-group">
+                <label>Norm:</label>
+                <select id="normalization-select">
+                    <option value="linear">Linear</option>
+                    <option value="log">Logarithmic</option>
+                    <option value="decile">Decile</option>
+                    <option value="z-score">Z-Score</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Axis:</label>
+                <select id="axis-pos-select">
+                    <option value="right">Right</option>
+                    <option value="left">Left</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Gap:</label>
+                <input type="number" id="gap-input" value="0.1" step="0.05" min="0" max="0.9" style="width: 50px;">
+            </div>
+
+             <div class="control-group">
+                <label>Grid:</label>
+                <input type="checkbox" id="grid-check" checked>
+            </div>
+
+            <div class="control-group">
+                <label>Up:</label>
+                <input type="color" id="color-up" value="#00ff00">
+                <label>Down:</label>
+                <input type="color" id="color-down" value="#ff0000">
+            </div>
+
+            <button id="reset-view-btn">Reset</button>
+            <button id="new-data-btn">Gen Data</button>
+            <input type="file" id="file-input" accept=".json,.csv" style="display: none;" />
+            <button id="upload-btn">Upload</button>
+        </div>
+    </header>
+
+    <div id="indicator-controls">
+        <label><strong>Indicators:</strong></label>
+        <div class="control-group">
+            <label>Show:</label>
+            <input type="checkbox" id="show-indicators-check">
+        </div>
+
+        <div class="control-group">
+            <label>Add Mock Indicators:</label>
+            <button id="add-indicators-btn">Add RateToMax & MinToRate</button>
+        </div>
+
+    </div>
+
+    <div id="canvas-container">
+        <canvas id="chart-canvas"></canvas>
+        <div class="instructions">
+            Pan: Click & Drag | Zoom: Scroll Wheel
+        </div>
+    </div>
+
+    <!-- Import the module -->
+    <script type="module">
+        import { Engine, parseData } from '../dist/2d-candlesticks.mjs';
+
+        // --- Mock Data Generator ---
+        const generateData = (count = 100) => {
+            const data = [];
+            let price = 100;
+            // Start date: 2023-01-01
+            let time = new Date('2023-01-01').getTime();
+
+            for (let i = 0; i < count; i++) {
+                const volatility = 2 + Math.random() * 5;
+                const change = (Math.random() - 0.5) * volatility;
+
+                const open = price;
+                const close = price + change;
+                const high = Math.max(open, close) + Math.random() * 2;
+                const low = Math.min(open, close) - Math.random() * 2;
+
+                // Volume with spikes
+                let volume = 1000 + Math.random() * 5000;
+                if (Math.random() > 0.9) volume *= 5; // Spike
+                if (Math.random() > 0.95) volume *= 10; // Huge Spike
+
+                data.push({
+                    timestamp: time,
+                    open,
+                    high,
+                    low,
+                    close,
+                    volume
+                });
+
+                price = close;
+                time += 86400000; // 1 day
+            }
+            return data;
+        };
+
+        // --- Init ---
+        const canvas = document.getElementById('chart-canvas');
+        const engine = new Engine(canvas, {
+            volumeNormalization: 'linear',
+            padding: { top: 20, bottom: 20, left: 20, right: 20 }, // Minimal padding, auto-shrink will expand
+            axisPosition: 'right',
+            candleColors: { up: '#00ff00', down: '#ff0000' },
+            gapRatio: 0.1,
+            showGrid: true,
+            showIndicators: false
+        });
+
+        // Set initial data
+        let rawData = generateData(200);
+
+        function updateDataWithMockIndicators() {
+             // Generate fake RateToMax and MinToRate
+             // RateToMax is typically Close / RecentMax. Let's fake it 0.8-1.0
+             // MinToRate is typically RecentMin / Close. Let's fake it 0.7-0.9
+
+             const processedData = rawData.map((d, i) => {
+                 const rateToMax = 0.8 + Math.random() * 0.2;
+                 const minToRate = 0.7 + Math.random() * 0.2;
+                 return {
+                    ...d,
+                    indicators: {
+                        rateToMax,
+                        minToRate
+                    }
+                 };
+             });
+
+             engine.setData(processedData);
+        }
+
+        updateDataWithMockIndicators();
+
+        // --- Controls ---
+        document.getElementById('normalization-select').addEventListener('change', (e) => {
+            engine.updateConfig({ volumeNormalization: e.target.value });
+        });
+
+        document.getElementById('axis-pos-select').addEventListener('change', (e) => {
+            engine.updateConfig({ axisPosition: e.target.value });
+        });
+
+        document.getElementById('gap-input').addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            if (!isNaN(val)) {
+                engine.updateConfig({ gapRatio: val });
+            }
+        });
+
+        document.getElementById('grid-check').addEventListener('change', (e) => {
+            engine.updateConfig({ showGrid: e.target.checked });
+        });
+
+        const updateColors = () => {
+            const up = document.getElementById('color-up').value;
+            const down = document.getElementById('color-down').value;
+            engine.updateConfig({ candleColors: { up, down } });
+        };
+        document.getElementById('color-up').addEventListener('input', updateColors);
+        document.getElementById('color-down').addEventListener('input', updateColors);
+
+        // Indicator Controls
+        document.getElementById('show-indicators-check').addEventListener('change', (e) => {
+            engine.updateConfig({
+                showIndicators: e.target.checked,
+                activeIndicators: e.target.checked ? ['rateToMax', 'minToRate'] : [],
+                indicatorColors: {
+                    rateToMax: '#ff00ff', // Magenta
+                    minToRate: '#00ffff'  // Cyan
+                }
+            });
+        });
+
+        document.getElementById('add-indicators-btn').addEventListener('click', () => {
+             updateDataWithMockIndicators();
+             document.getElementById('show-indicators-check').checked = true;
+             // Trigger change manually
+             document.getElementById('show-indicators-check').dispatchEvent(new Event('change'));
+        });
+
+
+        document.getElementById('new-data-btn').addEventListener('click', () => {
+            rawData = generateData(200);
+            updateDataWithMockIndicators();
+        });
+
+        document.getElementById('reset-view-btn').addEventListener('click', () => {
+             location.reload();
+        });
+
+        // --- File Upload ---
+        const fileInput = document.getElementById('file-input');
+        document.getElementById('upload-btn').addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const content = event.target.result;
+                    const parsedData = parseData(content);
+                    if (parsedData && parsedData.length > 0) {
+                        rawData = parsedData;
+                        rawData.sort((a, b) => a.timestamp - b.timestamp);
+                        updateDataWithMockIndicators();
+                    } else {
+                        alert('No valid data found in file.');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('Error parsing file: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        // Hide instructions after 60 seconds
+        setTimeout(() => {
+            const instructions = document.querySelector('.instructions');
+            if (instructions) {
+                instructions.style.transition = 'opacity 1s';
+                instructions.style.opacity = '0';
+                setTimeout(() => instructions.remove(), 1000);
+            }
+        }, 60000);
+
+    </script>
+</body>
+</html>

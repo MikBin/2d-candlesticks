@@ -1,0 +1,55 @@
+{
+  "name": "2d-candlesticks",
+  "version": "0.1.1",
+  "description": "A standalone 2D CandleVolume visualization engine using pure Canvas API.",
+  "main": "dist/2d-candlesticks.js",
+  "module": "dist/2d-candlesticks.mjs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/user/2d-candlesticks.git"
+  },
+  "bugs": {
+    "url": "https://github.com/user/2d-candlesticks/issues"
+  },
+  "homepage": "https://github.com/user/2d-candlesticks#readme",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "rollup -c",
+    "dev": "rollup -c -w",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "lint": "eslint src --ext .ts",
+    "format": "prettier --write 'src/**/*.ts'",
+    "demo": "http-server . -c-1"
+  },
+  "keywords": [
+    "visualization",
+    "canvas",
+    "finance",
+    "candlestick",
+    "2d",
+    "candlevolume"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@rollup/plugin-commonjs": "^25.0.0",
+    "@rollup/plugin-node-resolve": "^15.0.0",
+    "@rollup/plugin-typescript": "^11.0.0",
+    "@types/node": "^20.0.0",
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.0.0",
+    "canvas": "^3.2.0",
+    "eslint": "^8.0.0",
+    "jsdom": "^27.4.0",
+    "prettier": "^3.0.0",
+    "rollup": "^4.0.0",
+    "tslib": "^2.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
